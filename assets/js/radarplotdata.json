@@ -1,24 +1,24 @@
 {
   "maxValues": {
-    "Citations": 300,
+    "Citations": 400,
     "h-index": 10,
     "i10-index": 10,
-    "Journal articles": 20,
+    "Journal articles": 25,
     "Conference proceedings": 10,
     "Conference presentations": 5,
     "Book chapters": 5,
-    "Co-authors": 70,
+    "Co-authors": 10,
     "Co-institutions": 20
   },
   "rawData": {
-    "Citations": 286,
-    "h-index": 8,
-    "i10-index": 8,
-    "Journal articles": 18,
+    "Citations": 330,
+    "h-index": 9,
+    "i10-index": 9,
+    "Journal articles": 22,
     "Conference proceedings": 8,
     "Conference presentations": 4,
-    "Book chapters": 3,
-    "Co-authors": 68,
+    "Book chapters": 1,
+    "Co-authors": 0,
     "Co-institutions": 18
   }
 }
