@@ -85,12 +85,17 @@ def classify_publication(bib: dict) -> str:
     return "Journal articles"
 
 
-def publication_bib(publication: dict) -> dict:
+def publication_bib(publication: dict) -> tuple[dict, bool]:
+    """Return the publication's bib and whether Scholar filled it in.
+
+    Scholar often rate-limits the per-paper requests. An unfilled bib has no
+    author list, so it must not be used to rebuild the co-author network.
+    """
     try:
         filled = scholarly.fill(publication)
-        return filled.get("bib", publication.get("bib", {}))
+        return filled.get("bib", publication.get("bib", {})), True
     except Exception:
-        return publication.get("bib", {})
+        return publication.get("bib", {}), False
 
 
 def build_coauthor_network(publications: list[dict]) -> dict:
@@ -135,13 +140,27 @@ def main() -> None:
 
     author = scholarly.search_author_id(PROFILE_ID)
     author_details = scholarly.fill(author)
-    publications = [publication_bib(publication) for publication in author_details.get("publications", [])]
+    results = [publication_bib(publication) for publication in author_details.get("publications", [])]
+    publications = [bib for bib, _ in results]
+    filled_count = sum(1 for _, filled in results if filled)
 
-    publication_counts = Counter(classify_publication(publication) for publication in publications)
-    coauthor_data = build_coauthor_network(publications)
-    coauthor_total = len(
-        [name for name in coauthor_data["author_counts"] if name != "Suraj A. Yadav"]
-    )
+    if publications and filled_count == len(publications):
+        publication_counts = Counter(classify_publication(publication) for publication in publications)
+        coauthor_data = build_coauthor_network(publications)
+        coauthor_total = len(
+            [name for name in coauthor_data["author_counts"] if name != "Suraj A. Yadav"]
+        )
+    else:
+        # Scholar blocked some per-paper requests: keep the previous co-author
+        # network and publication counts instead of overwriting them with
+        # incomplete data. Citations, h-index and i10-index still update.
+        print(
+            f"Warning: Scholar filled {filled_count} of {len(publications)} publications; "
+            "keeping existing co-author network and publication counts."
+        )
+        publication_counts = Counter()
+        coauthor_data = load_json(COAUTHOR_PATH)
+        coauthor_total = existing_raw.get("Co-authors", 0)
 
     raw_data = {
         "Citations": int(author_details.get("citedby", existing_raw.get("Citations", 0)) or 0),
